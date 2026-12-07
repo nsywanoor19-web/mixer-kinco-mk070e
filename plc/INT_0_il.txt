@@ -1,0 +1,21 @@
+(* ===================================================================== *)
+(* POU     : INT_0 (Timed Interrupt setiap 250 ms, Event 10)             *)
+(* TUJUAN  : Menghitung putaran motor (RPM) tiap 0.5 detik (2 x 250 ms)  *)
+(* ASUMSI  : Sensor Proximity di %I0.1 membaca 4 baut per putaran (4 PPR)*)
+(* RUMUS   : RPM = (DeltaPulsa * 60) / (0.5 detik * 4 PPR) = Delta * 30  *)
+(*           Jika pakai 1 baut per putaran, ganti DI#30 menjadi DI#120.  *)
+(* ===================================================================== *)
+
+(* NETWORK 1 : Hitung 2 kali interrupt (= 500 ms) *)
+LD %SM0.0
+INC %VW114
+
+LDW>= %VW114, I#2
+MOVE I#0, %VW114
+SUBD %HC0, %VD116, %VD118
+MOVE %HC0, %VD116
+MULD %VD118, DI#30, %VD110
+
+(* Pastikan RPM tidak negatif jika counter overflow *)
+LDD< %VD110, DI#0
+MOVE DI#0, %VD110

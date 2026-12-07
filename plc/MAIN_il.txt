@@ -1,0 +1,105 @@
+(* ===================================================================== *)
+(* PROJECT : Kontrol Mesin Mixer - Kinco MK070E-33DT (KincoBuilder V8.5) *)
+(* POU     : MAIN                                                        *)
+(* CATATAN : Gunakan mode IL di KincoBuilder atau ikuti Network LD di    *)
+(*           bawah tiap komentar.                                        *)
+(* ===================================================================== *)
+
+(* NETWORK 1 : Inisialisasi First Scan (SM0.1) - HSC0, PWM0 & Interrupt  *)
+(* - Pastikan di Wizard/Hardware Config:                                 *)
+(*   AI0 = 4-20mA, AI1 = 0-10V (agar channel kosong tidak alarm)         *)
+(*   HSC0 = Mode 0 (Clock di I0.1), Enable HSC                           *)
+LD %SM0.1
+MOVE I#0, %VW114
+MOVE DI#0, %VD116
+MOVE I#650, %VW120          (* Default Target Suhu = 65.0 C *)
+MOVE I#20, %VW124           (* Default Histeresis = 2.0 C *)
+MOVE I#0, %VW104
+MOVE B#250, %SMB34          (* Timed Interrupt 0 setiap 250 ms *)
+ATCH INT_0, 10              (* Hubungkan Event 10 (Timer0) ke INT_0 *)
+ENI                         (* Aktifkan semua Interrupt *)
+
+(* NETWORK 2 : Kontrol Start/Stop & Safety Interlock Motor (%Q0.1)       *)
+(* - Jika E-Stop (%I0.3) lepas (0), paksa MIXER_RUN_CMD (%M0.0) OFF      *)
+LDN %I0.3
+R %M0.0, 1
+
+LD %M0.0
+AND %I0.3
+ANDN %M0.2
+ST %Q0.1
+
+(* NETWORK 3 : Batasi Input Speed HMI (%VW100) dalam rentang 0 .. 100 %  *)
+LDW< %VW100, I#0
+MOVE I#0, %VW100
+
+LDW> %VW100, I#100
+MOVE I#100, %VW100
+
+(* NETWORK 4 : Hitung Lebar Pulsa PWM0 (%VW102 = 0 .. 1000 us = 1 kHz)   *)
+LD %Q0.1
+MUL I#10, %VW100, %VW102
+
+LDN %Q0.1
+MOVE I#0, %VW102
+
+(* NETWORK 5 : Trigger Update PWM0 (%Q0.0) HANYA saat nilai berubah      *)
+(* Sesuai manual MK070E hal. 43 & 49: PLS 0 harus dipicu edge (1 scan)   *)
+LDW<> %VW102, %VW104
+ST %M0.4
+
+LD %M0.4
+MOVE %VW102, %VW104
+MOVE B#16#D3, %SMB67        (* Enable PWM0, Update Cycle & Width, 1us    *)
+MOVE W#1000, %SMW68         (* Periode = 1000 us (1 kHz)                 *)
+MOVE %VW102, %SMW70         (* Lebar pulsa = 0..1000 us (0..100%)        *)
+PLS 0
+
+(* NETWORK 6 : Baca & Scaling Sensor Suhu Type K (%AIW0: 4000..20000)    *)
+(* Manual MK070E hal. 53: 4-20mA disimpan sebagai I x 1000 (4000..20000) *)
+(* Transmitter 0 - 200.0 C -> output %VW122 dalam satuan 0.1 C (0..2000) *)
+LD %SM0.0
+ITD %AIW0, %VD130
+SUBD %VD130, DI#4000, %VD132
+
+LDD< %VD132, DI#0
+MOVE DI#0, %VD132
+
+LD %SM0.0
+MULD %VD132, DI#2000, %VD134
+DIVD %VD134, DI#16000, %VD136
+DTI %VD136, %VW122
+
+(* NETWORK 7 : Deteksi Sensor Putus (< 3.5 mA = 3500) & Over-Temp 180.0C *)
+LDW< %AIW0, I#3500
+ST %M0.3
+
+LDW>= %VW122, I#1800
+S %M0.2, 1
+
+(* Reset alarm jika suhu sudah turun di bawah 160.0 C dan E-Stop aman *)
+LDW< %VW122, I#1600
+AND %I0.3
+R %M0.2, 1
+
+LD %M0.2
+OR %M0.3
+ST %Q0.3                    (* Nyalakan Lampu/Buzzer Alarm *)
+
+(* NETWORK 8 : Kontrol Pemanas Histeresis (%Q0.2 -> SSR-DA)              *)
+LD %SM0.0
+SUB %VW120, %VW124, %VW126  (* %VW126 = Target - Histeresis *)
+
+LD %M0.1
+AND %I0.3
+ANDN %M0.2
+ANDN %M0.3
+ANDW<= %VW122, %VW126
+S %Q0.2, 1
+
+LDW>= %VW122, %VW120
+ORN %M0.1
+ORN %I0.3
+OR %M0.2
+OR %M0.3
+R %Q0.2, 1

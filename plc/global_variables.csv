@@ -1,0 +1,28 @@
+Symbol,Address,DataType,Comment
+MIXER_RUN_CMD,M0.0,BOOL,Tombol Start/Stop Mixer dari HMI (Toggle)
+HEATER_EN,M0.1,BOOL,Aktifkan Kontrol Suhu Heater dari HMI
+ALM_OVERTEMP,M0.2,BOOL,Alarm Suhu Melebihi Batas Aman (180.0 C)
+ALM_SENSOR_ERR,M0.3,BOOL,Alarm Transmitter Type K Putus (< 3.5 mA)
+PWM_UPDATE_TRIG,M0.4,BOOL,Trigger satu-scan saat duty PWM berubah
+SPEED_PCT,VW100,INT,Setpoint Kecepatan Dinamo dari HMI (0 - 100 %)
+PWM_WIDTH_US,VW102,INT,Lebar Pulsa PWM0 dalam mikrodetik (0 - 1000 us)
+PWM_LAST_WIDTH,VW104,INT,Nilai lebar pulsa PWM sebelumnya untuk deteksi ubah
+INT_TICK_CNT,VW114,INT,Pencacah interrupt 250ms (2 tick = 0.5 detik)
+TEMP_SET_01C,VW120,INT,Target Suhu Ruangan (satuan 0.1 C; mis. 650 = 65.0 C)
+TEMP_ACT_01C,VW122,INT,Suhu Ruang Aktual (satuan 0.1 C; mis. 285 = 28.5 C)
+TEMP_HYST_01C,VW124,INT,Histeresis Suhu (satuan 0.1 C; mis. 20 = 2.0 C)
+TEMP_LOW_TH,VW126,INT,Batas Bawah Nyala Heater (Target - Histeresis)
+RPM_DISPLAY,VD110,DINT,Display Kecepatan Putaran Dinamo (RPM)
+HC0_PREV,VD116,DINT,Nilai HC0 pada pembacaan sebelumnya
+HC0_DELTA,VD118,DINT,Selisih pulsa encoder dalam 0.5 detik
+AI_TEMP_DINT,VD130,DINT,Konversi AIW0 ke DINT untuk kalkulasi scaling
+AI_OFFSET_DINT,VD132,DINT,Nilai AIW0 dikurangi offset 4mA (4000)
+AI_MUL_DINT,VD134,DINT,Hasil kali span suhu (2000)
+AI_SCALED_DINT,VD136,DINT,Hasil bagi span arus (16000)
+SENSOR_RPM,I0.1,BOOL,Input Proximity Induktif PNP ke HSC0 Mode 0 Clock
+ESTOP_NC,I0.3,BOOL,Emergency Stop NC (1 = Aman / 0 = Darurat)
+MOTOR_PWM,Q0.0,BOOL,Output PWM0 ke Driver Motor DC 24V 40W
+DRIVER_EN,Q0.1,BOOL,Output Enable Driver Motor DC 24V
+HEATER_SSR,Q0.2,BOOL,Output Kontrol SSR-DA Elemen Heater
+ALARM_LAMP,Q0.3,BOOL,Output Lampu / Buzzer Alarm Over-Temp
+AI_TEMP_RAW,AIW0,INT,Input Transmitter Type K 4-20mA (4000 - 20000)
